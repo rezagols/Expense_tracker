@@ -428,6 +428,71 @@ def format_amount(amount):
     except ValueError:
         return str(amount)
 
+def filter_expenses():
+    selected_category = filter_combobox.get()
+
+    if selected_category == "All" :
+        cursor.execute("""
+        SELECT *
+        FROM expenses
+        WHERE category = ?
+    """)
+    else:
+        cursor.execute("""
+            SELECT *
+            FROM expenses
+            WHERE category = ?
+    """ , (selected_category,))
+
+    expenses = cursor.fetchall()
+
+    for item in expense_tree.get_children():
+        expense_tree.delete(item)
+
+    for number, expense in enumerate(expenses , start = 1):
+        expense_id,title,amount,category,date = expense
+        expense_tree.insert(
+            "",
+            "end",
+            iid = str(expense_id),
+            values = (
+                number,
+                title,
+                format_amount(amount),
+                category,
+                date
+            )
+        )
+
+def cancel_filter():
+    filter_combobox.set("All")
+    cursor.execute("""
+    SELECT *
+    FROM expenses
+    """)
+
+    expenses = cursor.fetchall()
+
+    for item in expense_tree.get_children():
+        expense_tree.delete(item)
+
+    for number , expense in enumerate(expenses , start = 1):
+        expense_id, title, amount, category, date = expense
+
+        expense_tree.insert(
+            "",
+            "end",
+            iid = str(expense_id) , 
+            values = (
+                number ,
+                title ,
+                format_amount(amount),
+                category,
+                date
+            )
+        )
+
+        
 #Project_widgets
 
 title_label = ctk.CTkLabel(root , text = "Enter a title : " , width = 20)
@@ -468,37 +533,37 @@ add_button.grid(row = 4 , column = 1 , padx = 10 , pady = 10 )
 
 
 selected_frame = ctk.CTkFrame(root , fg_color = "transparent")
-selected_frame.grid(row = 8 , column = 0 , padx = 10 , pady = 10)
+selected_frame.grid(row = 10 , column = 0 , padx = 10 , pady = 10)
 select_label = ctk.CTkLabel(selected_frame , text = "Selected row : ")
 select_label.grid(row = 0 , column = 0 , padx = 0)
 selected_row_label = ctk.CTkLabel(selected_frame , text = "-")
 selected_row_label.grid(row = 0 , column = 1 , padx = 5)
 
 total_label = ctk.CTkLabel(root , text = "Total expenses : 0.00")
-total_label.grid(row = 8 , column = 1 , padx =10 , pady = 10)
+total_label.grid(row = 10 , column = 1 , padx =10 , pady = 10)
 
 
 cancel_button = ctk.CTkButton(root , text = "Cancel selection" , command = cancel_selection)
-cancel_button.grid(row = 9 , column = 0 , padx = 10 , pady = 5)
+cancel_button.grid(row = 11 , column = 0 , padx = 10 , pady = 5)
 
 
 delete_button = ctk.CTkButton(root , text = "Delete expense" , command = delete_expense)
-delete_button.grid(row = 9 , column = 1 , padx = 10 , pady = 5)
+delete_button.grid(row = 11 , column = 1 , padx = 10 , pady = 5)
 
 
 edit_button = ctk.CTkButton(root , text = "Edit expense" , command = edit_expense)
-edit_button.grid(row = 10 , column = 0 , padx = 10 , pady = 5)
+edit_button.grid(row = 12 , column = 0 , padx = 10 , pady = 5)
 
 update_button = ctk.CTkButton(root , text = "Update expense" , command = update_expense)
-update_button.grid(row = 10 , column = 1 , padx = 10 , pady = 5)
+update_button.grid(row = 12 , column = 1 , padx = 10 , pady = 5)
 
 
 cancel_edit_button = ctk.CTkButton(root , text = "Cancel edit" , command = cancel_edit)
-cancel_edit_button.grid(row = 11 , column = 0 , columnspan = 2 , padx = 10 , pady = 5)
+cancel_edit_button.grid(row = 13 , column = 0 , columnspan = 2 , padx = 10 , pady = 5)
 
 
 edit_status_label = ctk.CTkLabel(root , text = "")
-edit_status_label.grid(row = 7 , column = 0 , columnspan = 2 , padx = 10 , pady = 5)
+edit_status_label.grid(row = 14 , column = 0 , columnspan = 2 , padx = 10 , pady = 5)
 
 
 search_label = ctk.CTkLabel(root , text = "Search expense : ")
@@ -512,6 +577,41 @@ search_button.grid(row = 6 , column = 1 , padx = 10 , pady = 10)
 cancel_search_button = ctk.CTkButton(root , text = "Cancel search" , command = cancel_search)
 cancel_search_button.grid(row = 6 , column = 0 , padx = 10 , pady = 10)
 
+#Category Filter
+
+filter_label = ctk.CTkLabel(root , text = "Filter by category:")
+filter_label.grid(row = 7 , column = 0 , padx = 10 , pady = 10)
+filter_combobox = ctk.CTkComboBox(
+    root , 
+    values = [
+        "All" ,
+        "Food",
+        "Transport",
+        "Shopping",
+        "Entertainment",
+        "Other"
+    ]
+)
+filter_combobox.grid(row = 7 , column = 1 , padx = 10 , pady = 10)
+filter_combobox.set("All")
+filter_button = ctk.CTkButton(
+    root,
+    text = "Filter",
+    command = filter_expenses
+)
+
+filter_button.grid(row =8 , column = 1 , padx = 10 , pady = 10)
+
+cancel_filter_button = ctk.CTkButton(
+    root,
+    text = "Cancel filter",
+    command = cancel_filter
+)
+cancel_filter_button.grid(row = 8,
+                        column = 0,
+                        padx = 10,
+                        pady = 10
+)
 #Treeview
 columns = ("row" , "Title" , "Amount" , "Category" , "Date")
 
@@ -531,7 +631,7 @@ expense_tree.column("Category" , width = 100)
 expense_tree.column("Date" , width = 90)
 
 
-expense_tree.grid(row = 7 , columnspan = 2 ,  padx = 10 , pady = 20 , sticky = "W")
+expense_tree.grid(row = 9 , column = 0 , columnspan = 2 ,  padx = 10 , pady = 20 , sticky = "W")
 expense_tree.bind("<<TreeviewSelect>>" , select_expense)
 
 show_expenses()
