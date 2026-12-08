@@ -502,15 +502,15 @@ edit_status_label.grid(row = 7 , column = 0 , columnspan = 2 , padx = 10 , pady 
 
 
 search_label = ctk.CTkLabel(root , text = "Search expense : ")
-search_label.grid(row = 4 , column = 0 , padx = 0 , pady = 10)
+search_label.grid(row = 5 , column = 0 , padx = 0 , pady = 10)
 search_entry = ctk.CTkEntry(root)
-search_entry.grid(row = 4 , column = 1 , padx = 10 , pady = 10)
+search_entry.grid(row = 5 , column = 1 , padx = 10 , pady = 10)
 search_button = ctk.CTkButton(root , text = "Search" , command = search_expenses)
-search_button.grid(row = 5 , column = 1 , padx = 10 , pady = 10)
+search_button.grid(row = 6 , column = 1 , padx = 10 , pady = 10)
 
 
 cancel_search_button = ctk.CTkButton(root , text = "Cancel search" , command = cancel_search)
-cancel_search_button.grid(row = 5 , column = 0 , padx = 10 , pady = 10)
+cancel_search_button.grid(row = 6 , column = 0 , padx = 10 , pady = 10)
 
 #Treeview
 columns = ("row" , "Title" , "Amount" , "Category" , "Date")
@@ -531,7 +531,7 @@ expense_tree.column("Category" , width = 100)
 expense_tree.column("Date" , width = 90)
 
 
-expense_tree.grid(row = 6 , columnspan = 2 ,  padx = 10 , pady = 20 , sticky = "W")
+expense_tree.grid(row = 7 , columnspan = 2 ,  padx = 10 , pady = 20 , sticky = "W")
 expense_tree.bind("<<TreeviewSelect>>" , select_expense)
 
 show_expenses()
