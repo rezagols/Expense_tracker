@@ -3,7 +3,7 @@ import customtkinter as ctk
 import sqlite3
 import tkinter.ttk as ttk
 from datetime import datetime
-
+import re
 
 root = ctk.CTk()
 
@@ -141,99 +141,84 @@ def search_expenses():
             justify="center"
         )
         return
+    match = re.fullmatch(
+        r"(.*?)(>=|<=|>|<|=)\s*(-?\d+(?:\.\d+)?)", search_text
+    )
+    if match :
+        text_part = match.group(1).strip()
+        operator = match.group(2)
+        amount_value = float(match.group(3))
+        operators = {
+            ">" : ">",
+            "<" : "<",
+            ">=" : ">=",
+            "<=" : "<=",
+            "=" : "="}
+        sql_operator = operators[operator]
 
-    search_text = search_text.replace("$", "").strip()
+        if text_part :
+            search_pattern = f"%{text_part}%"
 
-    amount_operators = [">=", "<=", ">", "<", "="]
-
-    matched_operator = None
-
-    for operator in amount_operators:
-        if search_text.startswith(operator):
-            matched_operator = operator
-            break
-
-    if matched_operator is not None:
-
-        amount_text = search_text[len(matched_operator):].strip()
-
-        try:
-            amount_value = float(amount_text)
-        except ValueError:
-            CTkMessagebox(
-                title="Invalid amount search",
-                message="Please enter a valid amount condition!\n\n"
-                        "Examples:\n"
-                        ">30\n"
-                        "<50\n"
-                        ">=100\n"
-                        "<=20\n"
-                        "=25",
-                icon="cancel",
-                justify="center"
-            )
-            return
-
-        if matched_operator == ">":
-            query = "SELECT * FROM expenses WHERE amount > ?"
-
-        elif matched_operator == "<":
-            query = "SELECT * FROM expenses WHERE amount < ?"
-
-        elif matched_operator == ">=":
-            query = "SELECT * FROM expenses WHERE amount >= ?"
-
-        elif matched_operator == "<=":
-            query = "SELECT * FROM expenses WHERE amount <= ?"
-
+            query = f"""
+                SELECT *
+                FROM expenses
+                WHERE(
+                LOWER(title) LIKE LOWER(?)
+                OR LOWER(CAST(amount AS TEXT)) LIKE LOWER(?)
+                OR LOWER(category) LIKE LOWER(?)
+                OR LOWER(date) LIKE LOWER(?)
+                )
+                AND amount{sql_operator}?
+            """
+        
+            cursor.execute(query,(search_pattern
+                        ,search_pattern
+                        ,search_pattern
+                        ,search_pattern
+                        ,amount_value))
         else:
-            query = "SELECT * FROM expenses WHERE amount = ?"
-
-        cursor.execute(query, (amount_value,))
-
+            query = f"""
+                SELECT*
+                FROM expenses
+                WHERE amount{sql_operator}?
+            """        
+            cursor.execute(query , (amount_value,))
+        
     else:
-
-
-        search_pattern = f"%{search_text}%"
-
-        cursor.execute("""
+            search_pattern = f"%{search_text}%"
+            cursor.execute("""
             SELECT *
             FROM expenses
-            WHERE LOWER(title) LIKE LOWER(?)
+            WHERE(
+            LOWER(title) LIKE LOWER(?)
             OR LOWER(CAST(amount AS TEXT)) LIKE LOWER(?)
             OR LOWER(category) LIKE LOWER(?)
             OR LOWER(date) LIKE LOWER(?)
-        """, (
-            search_pattern,
-            search_pattern,
-            search_pattern,
-            search_pattern
-        ))
+            )
+    """,(
+        search_pattern,
+        search_pattern,
+        search_pattern,
+        search_pattern
+    ))
 
     expenses = cursor.fetchall()
-
 
     for item in expense_tree.get_children():
         expense_tree.delete(item)
 
-
-    for number, expense in enumerate(expenses, start=1):
-
-        expense_id, title, amount, category, date = expense
-
-        expense_tree.insert(
-            "",
-            "end",
-            iid=str(expense_id),
-            values=(
-                number,
-                title,
-                format_amount(amount),
-                category,
-                date
-            )
-        )
-
+    for number, expense in enumerate(expenses , start = 1):
+        expense_id , title , amount , category , date = expense
+        expense_tree.insert("" ,
+                            "end" ,
+                            iid = str(expense_id) ,
+                            values = (number ,
+                                    title ,
+                                    format_amount(amount) ,
+                                    category ,
+                                    date
+                                    )
+                                )
 
 def cancel_search():
     search_entry.delete(0 , "end")
