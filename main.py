@@ -141,6 +141,9 @@ def search_expenses():
             justify="center"
         )
         return
+
+    search_text = search_text.replace("$","").strip()
+
     match = re.fullmatch(
         r"(.*?)(>=|<=|>|<|=)\s*(-?\d+(?:\.\d+)?)", search_text
     )
@@ -222,11 +225,7 @@ def search_expenses():
 
 def cancel_search():
     search_entry.delete(0 , "end")
-
-    for item in expense_tree.get_children():
-        expense_tree.delete(item)
-
-    show_expenses()
+    apply_filters()
 
 def update_row_numbers():
     items = expense_tree.get_children()
@@ -466,33 +465,94 @@ def filter_expenses():
 
 def cancel_filter():
     filter_combobox.set("All")
-    cursor.execute("""
-    SELECT *
-    FROM expenses
-    """)
+    apply_filters()
+    
 
+def apply_filters():
+    search_text = search_entry.get().strip()
+    selected_category = filter_combobox.get()
+
+    conditions = []
+    parameters = []
+
+
+    if selected_category != "All" :
+        conditions.append("category = ?")
+        parameters.append(selected_category)
+    
+    match = re.fullmatch(
+            r"(.*?)(>=|<=|>|<|=)\s*(-?\d+(?:\.\d+)?)", search_text
+        )
+
+    if match :
+            text_part = match.group(1).strip()
+            operator = match.group(2)
+            amount_value = float(match.group(3))
+
+    text_part = ""
+    if text_part:
+        search_pattern = f"%{text_part}%"
+        conditions.append("""
+                    LOWER(title) LIKE LOWER(?)
+                    OR LOWER(CAST(amount AS TEXT)) LIKE LOWER(?)
+                    OR LOWER(category) LIKE LOWER(?)
+                    OR LOWER(date) LIKE LOWER(?)
+        """)
+
+        parameters.extend([
+            search_pattern,
+            search_pattern,
+            search_pattern,
+            search_pattern
+        ])
+
+        conditions.append(f"amount{operator}?")
+        parameters.append(amount_value)
+
+    elif search_text:
+        search_pattern = f"%{search_text}%"
+
+        conditions.append("""
+                LOWER(title) LIKE LOWER(?)
+                OR LOWER(CAST(amount AS TEXT)) LIKE LOWER(?)
+                OR LOWER(category) LIKE LOWER(?)
+                OR LOWER(date) LIKE LOWER(?)
+            """)
+
+        parameters.extend([
+                    search_pattern,
+                    search_pattern,
+                    search_pattern,
+                    search_pattern
+                ])
+    query = "SELECT * FROM expenses"
+
+    if conditions :
+        query+=" WHERE "+" AND ".join(conditions)
+
+    cursor.execute(query , parameters)
     expenses = cursor.fetchall()
 
     for item in expense_tree.get_children():
         expense_tree.delete(item)
 
     for number , expense in enumerate(expenses , start = 1):
-        expense_id, title, amount, category, date = expense
+        expense_id , title , amount , category , date = expense
 
         expense_tree.insert(
             "",
             "end",
-            iid = str(expense_id) , 
+            iid = str(expense_id),
             values = (
                 number ,
                 title ,
-                format_amount(amount),
-                category,
+                format_amount(amount) ,
+                category ,
                 date
             )
         )
 
-        
+
 #Project_widgets
 
 title_label = ctk.CTkLabel(root , text = "Enter a title : " , width = 20)
@@ -570,7 +630,7 @@ search_label = ctk.CTkLabel(root , text = "Search expense : ")
 search_label.grid(row = 5 , column = 0 , padx = 0 , pady = 10)
 search_entry = ctk.CTkEntry(root)
 search_entry.grid(row = 5 , column = 1 , padx = 10 , pady = 10)
-search_button = ctk.CTkButton(root , text = "Search" , command = search_expenses)
+search_button = ctk.CTkButton(root , text = "Search" , command = apply_filters)
 search_button.grid(row = 6 , column = 1 , padx = 10 , pady = 10)
 
 
@@ -597,7 +657,7 @@ filter_combobox.set("All")
 filter_button = ctk.CTkButton(
     root,
     text = "Filter",
-    command = filter_expenses
+    command = apply_filters
 )
 
 filter_button.grid(row =8 , column = 1 , padx = 10 , pady = 10)
