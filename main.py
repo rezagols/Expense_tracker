@@ -5,11 +5,24 @@ import tkinter.ttk as ttk
 from datetime import datetime
 import re
 
+ctk.set_appearance_mode("dark")
+
 root = ctk.CTk()
 
 root.title("Expense Tracker")
 
-root.geometry("350x700")
+root.geometry("1200x720")
+root.minsize(1000 , 650)
+
+root.configure(fg_color = "#0B1120")
+
+screen_width = root.winfo_screenwidth()
+screen_height = root.winfo_screenheight()
+
+x = (screen_width - 1200)//2
+y = (screen_height - 720)//2
+
+root.geometry(f"1200x720+{x}+{y}")
 
 #Project_database
 
@@ -41,15 +54,29 @@ editing_expense_id = None
 #Project_Funcions
 
 def update_total():
-    cursor.execute("SELECT SUM(amount) FROM expenses")
+    cursor.execute("""
+        SELECT
+            SUM(amount),
+            COUNT(*),
+            AVG(amount)
+        FROM expenses
+    """)
 
-    total = cursor.fetchone()[0]
+    total, count, average = cursor.fetchone()
 
-    if total is None:
-        total = 0
+    total = total if total is not None else 0
+    count = count if count is not None else 0
+    average = average if average is not None else 0
 
-    total_label.configure(text = f"Total expenses : {format_amount(total)}")
+    total_value.configure(
+        text=format_amount(total)
+    )
 
+    transactions_value.configure(text=str(count))
+
+    average_value.configure(
+        text=f"{average:,.2f}$"
+    )
 def add_expense():
     if title_entry.get().strip() == "" or amount_entry.get() == "" or date_entry.get().strip() == "" :
             CTkMessagebox(
@@ -555,94 +582,322 @@ def apply_filters():
 
 #Project_widgets
 
-title_label = ctk.CTkLabel(root , text = "Enter a title : " , width = 20)
-title_entry = ctk.CTkEntry(root)
-title_label.grid(row = 0 , column = 0  , padx = 10 , pady = 10 )
-title_entry.grid(row = 0 , column = 1 , padx = 10 , pady = 10 )
+root.grid_rowconfigure(0 , weight = 1)
+root.grid_columnconfigure(0 , weight = 1)
+
+main_frame = ctk.CTkFrame(
+    root,
+    fg_color = "transparent"
+)
+
+main_frame.grid(
+    row = 0,
+    column = 0,
+    padx = 30,
+    pady = 25,
+    sticky = "nsew"
+)
+
+main_frame.grid_columnconfigure(0 , weight = 1)
+main_frame.grid_columnconfigure(1 , weight = 1)
+main_frame.grid_rowconfigure(2 , weight = 1)
 
 
-amount_label = ctk.CTkLabel(root , text = "Enter amount : " , width =20)
-amount_entry = ctk.CTkEntry(root)
-amount_label.grid(row = 1 , column = 0 , padx = 10 , pady = 10 )
-amount_entry.grid(row = 1 , column = 1 , padx = 10 , pady = 10 )
+header_label = ctk.CTkLabel(
+    main_frame,
+    text = "EXPENSE TRACKER",
+    font = ("Arial" , 28 , "bold"),
+    text_color = "#F1F5F9"
+)
+
+header_label.grid(
+    row = 0,
+    column = 0,
+    columnspan = 2,
+    padx = 10,
+    pady = (0,20),
+    sticky = "w"
+)
 
 
-category_label = ctk.CTkLabel(root , text = "Choose category : " , width = 20)
-category_combobox = ctk.CTkComboBox(root , values = [
+subtitle_label = ctk.CTkLabel(
+    main_frame,
+    text = "Manage your money ,Track your expenses.",
+    font = ("Arial" , 13),
+    text_color = "#94A3B8"
+)
+subtitle_label.grid(
+    row = 0,
+    column = 0,
+    columnspan = 2,
+    padx = 10,
+    pady = (42,0),
+    sticky = "w"
+)
+
+status_frame = ctk.CTkFrame(
+    main_frame,
+    fg_color="transparent"
+)
+
+status_frame.grid(
+    row=1,
+    column=0,
+    columnspan=2,
+    padx=10,
+    pady=(15, 20),
+    sticky="ew"
+)
+
+status_frame.grid_columnconfigure((0, 1, 2), weight=1)
+
+# Total Expenses Card
+total_card = ctk.CTkFrame(
+    status_frame,
+    fg_color="#172033",
+    corner_radius=18,
+    border_width = 1,
+    border_color = "#263449",
+    height = 110
+)
+total_card.grid(row=0, column=0, padx=10, pady = 5 , sticky="ew")
+total_card.grid_propagate(False)
+
+ctk.CTkLabel(
+    total_card,
+    text="TOTAL EXPENSES",
+    font=("Arial", 12, "bold"),
+    text_color="#94A3B8"
+).pack(pady=(15, 5))
+
+total_value = ctk.CTkLabel(
+    total_card,
+    text="0",
+    font=("Arial", 24, "bold"),
+    text_color="#F1F5F9"
+)
+total_value.pack(pady=(0, 15))
+
+
+# Transactions Card
+transactions_card = ctk.CTkFrame(
+    status_frame,
+    fg_color="#172033",
+    corner_radius=18,
+    border_width = 1,
+    border_color = "#263449",
+    height = 110
+)
+transactions_card.grid(row=0, column=1, padx=10, pady=5, sticky="ew")
+transactions_card.grid_propagate(False)
+
+ctk.CTkLabel(
+    transactions_card,
+    text="TRANSACTIONS",
+    font=("Arial", 12, "bold"),
+    text_color="#94A3B8"
+).pack(pady=(15, 5))
+
+transactions_value = ctk.CTkLabel(
+    transactions_card,
+    text="0",
+    font=("Arial", 24, "bold"),
+    text_color="#F1F5F9"
+)
+transactions_value.pack(pady=(0, 15))
+
+
+# Average Expense Card
+average_card = ctk.CTkFrame(
+    status_frame,
+    fg_color="#172033",
+    corner_radius=18,
+    border_width = 1,
+    border_color = "#263449",
+    height = 110
+)
+average_card.grid(row=0, column=2, padx=10, pady=5, sticky="ew")
+average_card.grid_propagate(False)
+
+ctk.CTkLabel(
+    average_card,
+    text="AVERAGE EXPENSE",
+    font=("Arial", 12, "bold"),
+    text_color="#94A3B8"
+).pack(pady=(15, 5))
+
+average_value = ctk.CTkLabel(
+    average_card,
+    text="0",
+    font=("Arial", 24, "bold"),
+    text_color="#F1F5F9"
+)
+average_value.pack(pady=(0, 15))
+
+#Left Panel
+left_frame = ctk.CTkFrame(
+    main_frame,
+    width = 330,
+    corner_radius = 18,
+    fg_color = "#172033"
+)
+
+left_frame.grid(
+    row = 2,
+    column = 0,
+    padx = (0,15),
+    sticky = "nsew"
+)
+
+left_frame.grid_propagate(False)
+
+#Right Panel
+right_frame = ctk.CTkFrame(
+    main_frame,
+    corner_radius = 18,
+    fg_color = "#172033"
+)
+
+right_frame.grid(
+    row = 2,
+    column = 1,
+    sticky = "nsew"
+)
+
+right_frame.grid_columnconfigure((0,1,2,3) , weight = 1)
+right_frame.grid_rowconfigure(3 , weight = 1)
+
+form_title = ctk.CTkLabel(
+    left_frame,
+    text = "Add New Expense",
+    font = ("Arial" , 20 , "bold")
+)
+form_title.grid(row = 0,
+                column = 0,
+                columnspan = 2,
+                padx = 20,
+                pady = (25 , 20)
+                )
+
+
+title_label = ctk.CTkLabel(left_frame , text = "Title")
+title_entry = ctk.CTkEntry(left_frame ,
+                        width = 180 ,
+                        fg_color = "#263449" ,
+                        text_color = "#F1F5F9" ,
+                        border_color = "#334155" ,
+                        border_width = 1)
+title_label.grid(row = 1 , column = 0  , padx = 15 , pady = 10 , sticky = "w")
+title_entry.grid(row = 1 , column = 1 , padx = 15 , pady = 10)
+
+
+amount_label = ctk.CTkLabel(left_frame , text = "Amount")
+amount_entry = ctk.CTkEntry(left_frame ,
+                            width = 180,
+                            fg_color = "#263449" ,
+                            text_color = "#F1F5F9" ,
+                            border_color = "#334155" ,
+                            border_width = 1)
+amount_label.grid(row = 2 , column = 0 , padx = 15 , pady = 10 , sticky = "w" )
+amount_entry.grid(row = 2 , column = 1 , padx = 15 , pady = 10 )
+
+
+category_label = ctk.CTkLabel(left_frame , text = "Category")
+category_combobox = ctk.CTkComboBox(left_frame , values = [
     "Food" 
     , "Transport"
     , "Shopping"
     , "Entertainment"
-    , "Other"]
+    , "Other"],
+    width = 180,
+    fg_color = "#263449" ,
+    text_color = "#F1F5F9" ,
+    border_color = "#334155" ,
+    border_width = 1,
+    button_color = "#0F2C76",
+    button_hover_color = "#1A3D91",
+    dropdown_fg_color = "#1E293B",
+    dropdown_text_color = "#F1F5F9",
+    dropdown_hover_color = "#0F2C76"
 )
-category_label.grid(row = 2 , column = 0 , padx =10 , pady = 10)
-category_combobox.grid(row = 2 , column = 1 , padx = 10 , pady = 10 )
+category_label.grid(row = 3 , column = 0 , padx =15 , pady = 10 , sticky = "w")
+category_combobox.grid(row = 3 , column = 1 , padx = 15 , pady = 10 )
 category_combobox.set("Select category")
 
 
-date_label = ctk.CTkLabel(root , text = "Enter a date : " , width = 20)
-date_entry = ctk.CTkEntry(root)
-date_label.grid(row = 3 , column = 0 , padx = 10 , pady = 10 )
-date_entry.grid(row = 3 , column = 1 , padx = 10 , pady = 10 )
+date_label = ctk.CTkLabel(left_frame , text = "Date")
+date_entry = ctk.CTkEntry(left_frame ,
+                        width = 180 ,
+                        fg_color = "#263449" ,
+                        text_color = "#F1F5F9" ,
+                        border_color = "#334155" ,
+                        border_width = 1)
+date_label.grid(row = 4 , column = 0 , padx = 15 , pady = 10 , sticky = "w" )
+date_entry.grid(row = 4 , column = 1 , padx = 15 , pady = 10 )
 
 
-add_label = ctk.CTkLabel(root , text = "Add expense : ")
-add_label.grid(row = 4 , column = 0 , padx = 10 , pady = 10)
-add_button = ctk.CTkButton(root , text = "Add expense" , command = add_expense)
-add_button.grid(row = 4 , column = 1 , padx = 10 , pady = 10 )
+add_button = ctk.CTkButton(left_frame , text = "Add expense" , command = add_expense)
+add_button.grid(row = 5 , column = 1 , columnspan = 20 , padx = 20 , pady = 20 )
 
 
-selected_frame = ctk.CTkFrame(root , fg_color = "transparent")
-selected_frame.grid(row = 10 , column = 0 , padx = 10 , pady = 10)
-select_label = ctk.CTkLabel(selected_frame , text = "Selected row : ")
-select_label.grid(row = 0 , column = 0 , padx = 0)
-selected_row_label = ctk.CTkLabel(selected_frame , text = "-")
-selected_row_label.grid(row = 0 , column = 1 , padx = 5)
-
-total_label = ctk.CTkLabel(root , text = "Total expenses : 0.00")
-total_label.grid(row = 10 , column = 1 , padx =10 , pady = 10)
+cancel_selection_button = ctk.CTkButton(right_frame , text = "Cancel selection" , command = cancel_selection)
+cancel_selection_button.grid(row = 5 , column = 3 , padx = 8 , pady = 12 , sticky = "ew")
 
 
-cancel_button = ctk.CTkButton(root , text = "Cancel selection" , command = cancel_selection)
-cancel_button.grid(row = 11 , column = 0 , padx = 10 , pady = 5)
+delete_button = ctk.CTkButton(right_frame , text = "Delete expense" , command = delete_expense)
+delete_button.grid(row = 5 , column = 2 , padx = 8 , pady = 12 , sticky = "ew")
 
 
-delete_button = ctk.CTkButton(root , text = "Delete expense" , command = delete_expense)
-delete_button.grid(row = 11 , column = 1 , padx = 10 , pady = 5)
+edit_button = ctk.CTkButton(right_frame , text = "Edit expense" , command = edit_expense)
+edit_button.grid(row = 5 , column = 0 , padx = 8 , pady = 12 , sticky = "ew")
 
 
-edit_button = ctk.CTkButton(root , text = "Edit expense" , command = edit_expense)
-edit_button.grid(row = 12 , column = 0 , padx = 10 , pady = 5)
 
-update_button = ctk.CTkButton(root , text = "Update expense" , command = update_expense)
-update_button.grid(row = 12 , column = 1 , padx = 10 , pady = 5)
+update_button = ctk.CTkButton(right_frame , text = "Update expense" , command = update_expense)
+update_button.grid(row = 5 , column = 1 , padx = 8 , pady = 12 , sticky = "ew")
 
 
-cancel_edit_button = ctk.CTkButton(root , text = "Cancel edit" , command = cancel_edit)
-cancel_edit_button.grid(row = 13 , column = 0 , columnspan = 2 , padx = 10 , pady = 5)
+cancel_edit_button = ctk.CTkButton(right_frame , text = "Cancel edit" , command = cancel_edit)
+cancel_edit_button.grid(row = 6 , column = 0 , columnspan = 2 , padx = 8 , pady = 5 , sticky = "ew")
+
+edit_status_label = ctk.CTkLabel(right_frame , text = "")
+edit_status_label.grid(row = 6 , column = 2 , columnspan = 2 , padx = 8 , pady = 5 , sticky = "w")
 
 
-edit_status_label = ctk.CTkLabel(root , text = "")
-edit_status_label.grid(row = 14 , column = 0 , columnspan = 2 , padx = 10 , pady = 5)
+transactions_title = ctk.CTkLabel(
+    right_frame,
+    text = "Transactions",
+    font = ("Arial" , 22 , "bold")
+)
+transactions_title.grid(row = 0,
+                        column = 0 ,
+                        columnspan = 4,
+                        padx = 20,
+                        pady = (20 , 15),
+                        sticky ="w")
+
+search_label = ctk.CTkLabel(right_frame , text = "Search")
+search_label.grid(row = 1 , column = 0 , padx = 10 , pady = 10)
+search_entry = ctk.CTkEntry(right_frame ,
+                            width = 180 ,
+                            fg_color = "#263449" ,
+                            text_color = "#F1F5F9" ,
+                            border_color = "#334155" ,
+                            border_width = 1)
+search_entry.grid(row = 1 , column = 1 , padx = 10 , pady = 10)
+search_button = ctk.CTkButton(right_frame , text = "Search" , command = apply_filters)
+search_button.grid(row = 1 , column = 2 , padx = 10 , pady = 10)
 
 
-search_label = ctk.CTkLabel(root , text = "Search expense : ")
-search_label.grid(row = 5 , column = 0 , padx = 0 , pady = 10)
-search_entry = ctk.CTkEntry(root)
-search_entry.grid(row = 5 , column = 1 , padx = 10 , pady = 10)
-search_button = ctk.CTkButton(root , text = "Search" , command = apply_filters)
-search_button.grid(row = 6 , column = 1 , padx = 10 , pady = 10)
-
-
-cancel_search_button = ctk.CTkButton(root , text = "Cancel search" , command = cancel_search)
-cancel_search_button.grid(row = 6 , column = 0 , padx = 10 , pady = 10)
+cancel_search_button = ctk.CTkButton(right_frame , text = "Clear Search" , command = cancel_search)
+cancel_search_button.grid(row = 1 , column = 3 , padx = 10 , pady = 10)
 
 #Category Filter
 
-filter_label = ctk.CTkLabel(root , text = "Filter by category:")
-filter_label.grid(row = 7 , column = 0 , padx = 10 , pady = 10)
+filter_label = ctk.CTkLabel(right_frame , text = "Category")
+filter_label.grid(row = 2 , column = 0 , padx = 10 , pady = 10)
 filter_combobox = ctk.CTkComboBox(
-    root , 
+    right_frame, 
     values = [
         "All" ,
         "Food",
@@ -650,33 +905,71 @@ filter_combobox = ctk.CTkComboBox(
         "Shopping",
         "Entertainment",
         "Other"
-    ]
+    ],
+    width = 180,
+    fg_color = "#263449" ,
+    text_color = "#F1F5F9" ,
+    border_color = "#334155" ,
+    border_width = 1,
+    button_color = "#0F2C76",
+    button_hover_color = "#1A3D91",
+    dropdown_fg_color = "#1E293B",
+    dropdown_text_color = "#F1F5F9",
+    dropdown_hover_color = "#0F2C76"
 )
-filter_combobox.grid(row = 7 , column = 1 , padx = 10 , pady = 10)
-filter_combobox.set("All")
+filter_combobox.grid(row = 2 , column = 1 , padx = 10 , pady = 10)
+
 filter_button = ctk.CTkButton(
-    root,
+    right_frame,
     text = "Filter",
     command = apply_filters
 )
 
-filter_button.grid(row =8 , column = 1 , padx = 10 , pady = 10)
+filter_button.grid(row =2 , column = 2 , padx = 10 , pady = 10)
 
 cancel_filter_button = ctk.CTkButton(
-    root,
-    text = "Cancel filter",
+    right_frame,
+    text = "Clear Filter",
     command = cancel_filter
 )
-cancel_filter_button.grid(row = 8,
-                        column = 0,
-                        padx = 10,
-                        pady = 10
-)
+cancel_filter_button.grid(row = 2,column = 3,padx = 10,pady = 10)
+
+
 #Treeview
-columns = ("row" , "Title" , "Amount" , "Category" , "Date")
+style = ttk.Style()
 
+style.theme_use("clam")
 
-expense_tree = ttk.Treeview(root , columns = columns , show = "headings")
+style.configure(
+    "Treeview",
+    background = "#1E293B",
+    foreground = "#E2E8F0",
+    fieldbackground = "#1E293B",
+    rowheight = 35,
+    font = ("Arial" , 11),
+    borderwidth = 0
+    )
+
+style.configure(
+    "Treeview.Heading",
+    background = "#263449",
+    foreground = "#FFFFFF",
+    font = ("Arial" , 11 , "bold"),
+    relief = "flat"
+)
+
+style.map(
+    "Treeview",
+    background = [("selected" , "#0F766E")],
+    foreground = [("selected" , "#FFFFFF")]
+)
+
+style.map(
+    "Treeview.Heading",
+    background = [("active" , "#334155")]
+)
+
+expense_tree = ttk.Treeview(right_frame , columns = ("row" , "Title" , "Amount" , "Category" , "Date") , show = "headings")
 expense_tree.heading("row" , text = "row")
 expense_tree.heading("Title" , text = "Title")
 expense_tree.heading("Amount" , text = "Amount")
@@ -691,8 +984,26 @@ expense_tree.column("Category" , width = 100)
 expense_tree.column("Date" , width = 90)
 
 
-expense_tree.grid(row = 9 , column = 0 , columnspan = 2 ,  padx = 10 , pady = 20 , sticky = "W")
+expense_tree.grid(row = 3 , column = 0 , columnspan = 4 ,  padx = 15 , pady = 15 , sticky = "nseW")
 expense_tree.bind("<<TreeviewSelect>>" , select_expense)
+
+
+button_color = "#0F2C76"
+hover_color = "#0F2C76"
+
+all_buttons = (
+    add_button , search_button , cancel_search_button,
+    filter_button , cancel_filter_button , edit_button,
+    update_button , delete_button , cancel_edit_button,
+    cancel_selection_button
+)
+
+for button in all_buttons :
+    button.configure(
+        fg_color = button_color,
+        hover_color = button_color,
+        text_color = "#FFFFFF"
+    )
 
 show_expenses()
 update_total()
