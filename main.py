@@ -581,6 +581,76 @@ def apply_filters():
             )
         )
 
+def show_expense_reports():
+    report_window = ctk.CTkToplevel(root)
+    report_window.title("Expense Reports")
+    report_window.geometry("650x500")
+    report_window.configure(fg_color = "#0B1120")
+    report_window.resizable(False, False)
+
+    #window_title
+    title_label = ctk.CTkLabel(
+        report_window,
+        text = "expense Reports",
+        font = ("Arial" , 24 , "bold"),
+        text_color = "#F1F5F9"
+    )
+    title_label.pack(pady = 20)
+
+    #Get expenses grouped by category
+    cursor.execute("""
+        SELECT category,SUM(amount),COUNT(*) FROM expenses
+        GROUP BY category
+        ORDER BY SUM(amount) DESC
+    """)
+    report_data = cursor.fetchall()
+
+    #Calculate overall totals
+    total_amount = sum(row[1] for row in report_data)
+    total_transactions = sum(row[2] for row in report_data)
+
+    #summary
+    summary_frame = ctk.CTkFrame(report_window , fg_color = "#172033")
+    summary_frame.pack(fill = "x" , padx = 25 , pady = 10)
+    total_label = ctk.CTkLabel(summary_frame , text = f"Total Expenses:{format_amount(total_amount)}",
+        font = ("Arial" , 18 , "bold") , text_color = "#F1F5F9"
+        )
+    total_label.pack(pady = (15,5))
+
+    count_label = ctk.CTkLabel(
+        summary_frame,
+        text = f"Total Transactions:{total_transactions}",
+        font = ("Arial" , 14),
+        text_color = "#94A3B8"
+    )
+    count_label.pack(pady = (5,15))
+
+    #Category report table
+    report_tree = ttk.Treeview(
+        report_window,
+        columns = ("category" , "amount" , "count"),
+        show = "headings",
+        height = 8
+    )
+    report_tree.heading("category", text = "Category")
+    report_tree.heading("amount", text = "Total Amount")
+    report_tree.heading("count", text = "Transaction")
+
+    report_tree.column("category" , anchor = "center" , width = 180)
+    report_tree.column("amount" , anchor = "center" , width = 220)
+    report_tree.column("count" , anchor = "center" , width = 180)
+
+    report_tree.pack(fill = "both" , expand = True , padx = 25 , pady = 15)
+
+    for row in report_data:
+        report_tree.insert(
+            "",
+            "end",
+            values = (row[0],
+                    format_amount(row[1]),
+                    row[2]
+            )
+        )
 #Project_widgets
 
 root.grid_rowconfigure(0 , weight = 1)
@@ -861,6 +931,13 @@ update_button.grid(row = 5 , column = 1 , padx = 8 , pady = 12 , sticky = "ew")
 cancel_edit_button = ctk.CTkButton(right_frame , text = "Cancel edit" , command = cancel_edit)
 cancel_edit_button.grid(row = 6 , column = 0 , columnspan = 2 , padx = 8 , pady = 5 , sticky = "ew")
 
+report_button = ctk.CTkButton(
+    right_frame,
+    text = "Expense Reports",
+    command = show_expense_reports
+)
+report_button.grid(row = 6 , column = 2 , columnspan = 2 , padx = 8 , pady = 10 , sticky = "ew")
+
 edit_status_label = ctk.CTkLabel(right_frame , text = "")
 edit_status_label.grid(row = 6 , column = 2 , columnspan = 2 , padx = 8 , pady = 5 , sticky = "w")
 
@@ -1031,7 +1108,7 @@ all_buttons = (
     add_button , search_button , cancel_search_button,
     filter_button , cancel_filter_button , edit_button,
     update_button , delete_button , cancel_edit_button,
-    cancel_selection_button
+    cancel_selection_button , report_button
 )
 
 for button in all_buttons :
