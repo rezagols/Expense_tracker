@@ -4,6 +4,8 @@ import sqlite3
 import tkinter.ttk as ttk
 from datetime import datetime
 import re
+from matplotlib.figure import Figure
+from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 
 ctk.set_appearance_mode("dark")
 
@@ -584,7 +586,7 @@ def apply_filters():
 def show_expense_reports():
     report_window = ctk.CTkToplevel(root)
     report_window.title("Expense Reports")
-    report_window.geometry("650x500")
+    report_window.geometry("850x750")
     report_window.configure(fg_color = "#0B1120")
     report_window.resizable(False, False)
 
@@ -609,6 +611,17 @@ def show_expense_reports():
     total_amount = sum(row[1] for row in report_data)
     total_transactions = sum(row[2] for row in report_data)
 
+    #Calculate percentage for each category
+    category_percentages = []
+    for row in report_data:
+        category = row[0]
+        amount = row[1]
+
+        percentage = (amount/total_amount) * 100 if total_amount > 0 else 0
+        category_percentages.append(
+            (category , amount , percentage)
+            )
+
     #summary
     summary_frame = ctk.CTkFrame(report_window , fg_color = "#172033")
     summary_frame.pack(fill = "x" , padx = 25 , pady = 10)
@@ -628,29 +641,65 @@ def show_expense_reports():
     #Category report table
     report_tree = ttk.Treeview(
         report_window,
-        columns = ("category" , "amount" , "count"),
+        columns = ("category" , "amount" , "count" , "percentage"),
         show = "headings",
         height = 8
     )
     report_tree.heading("category", text = "Category")
     report_tree.heading("amount", text = "Total Amount")
     report_tree.heading("count", text = "Transaction")
+    report_tree.heading("percentage" , text = "Percentage")
 
     report_tree.column("category" , anchor = "center" , width = 180)
     report_tree.column("amount" , anchor = "center" , width = 220)
     report_tree.column("count" , anchor = "center" , width = 180)
+    report_tree.column("percentage" , anchor = "center" , width = 120)
 
     report_tree.pack(fill = "both" , expand = True , padx = 25 , pady = 15)
 
-    for row in report_data:
+    for category , amount , percentage in category_percentages:
         report_tree.insert(
             "",
             "end",
-            values = (row[0],
-                    format_amount(row[1]),
-                    row[2]
+            values = (category,
+                    format_amount(amount),
+                    next(row[2] for row in report_data if row[0] == category),
+                    f"{percentage:.2f}%"
             )
         )
+
+    #Create Pie Chart
+    if category_percentages:
+        categories = [row[0] for row in category_percentages]
+        percentages = [row[2] for row in category_percentages]
+
+        figure = Figure(figsize=(6,4))
+        ax = figure.add_subplot(111)
+        ax.pie(
+            percentages,
+            labels = categories,
+            autopct = "%1.2f%%",
+            startangle = 90
+        )
+        ax.set_title(
+            "Expenses by Category",
+            color = "#F1F5F9"
+        )
+        figure.patch.set_facecolor("#0B1120")
+        ax.set_facecolor("#0B1120")
+
+        chart_canvas = FigureCanvasTkAgg(
+            figure,
+            master = report_window
+        )
+        chart_canvas.draw()
+        chart_canvas.get_tk_widget().pack(
+            fill = "x",
+            expand = True,
+            padx = 25,
+            pady = 15
+        )
+
 #Project_widgets
 
 root.grid_rowconfigure(0 , weight = 1)
