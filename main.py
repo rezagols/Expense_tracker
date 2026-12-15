@@ -273,8 +273,6 @@ def select_expense(event):
 
         row_number = values[0]
 
-        selected_row_label.configure(text = str(row_number))
-
 def cancel_selection():
     selected_item = expense_tree.selection()
 
@@ -286,7 +284,6 @@ def cancel_selection():
         return
 
     expense_tree.selection_remove(expense_tree.selection())
-    selected_row_label.configure(text = "-")
 
 def edit_expense():
     global editing_expense_id
@@ -440,7 +437,6 @@ def delete_expense():
 
     expense_tree.delete(selected_item[0])
     update_row_numbers()
-    selected_row_label.configure(text = "-")
     update_total()
 
     CTkMessagebox(title = "Success" 
@@ -498,6 +494,7 @@ def cancel_filter():
 def apply_filters():
     search_text = search_entry.get().strip()
     selected_category = filter_combobox.get()
+    sort_option = sort_combobox.get()
 
     conditions = []
     parameters = []
@@ -510,56 +507,61 @@ def apply_filters():
     match = re.fullmatch(
             r"(.*?)(>=|<=|>|<|=)\s*(-?\d+(?:\.\d+)?)", search_text
         )
-
-    if match :
-            text_part = match.group(1).strip()
-            operator = match.group(2)
-            amount_value = float(match.group(3))
-
     text_part = ""
-    if text_part:
-        search_pattern = f"%{text_part}%"
-        conditions.append("""
-                    LOWER(title) LIKE LOWER(?)
-                    OR LOWER(CAST(amount AS TEXT)) LIKE LOWER(?)
-                    OR LOWER(category) LIKE LOWER(?)
-                    OR LOWER(date) LIKE LOWER(?)
-        """)
+    text_condition = """
+        LOWER(title) LIKE LOWER(?)
+        OR LOWER(CAST(amount AS TEXT)) LIKE LOWER(?)
+        OR LOWER(category) LIKE LOWER(?)
+        OR LOWER(date) LIKE LOWER(?)
+        """
+    if match :
+        text_part = match.group(1).strip()
+        operator = match.group(2)
+        amount_value = float(match.group(3))
 
-        parameters.extend([
-            search_pattern,
-            search_pattern,
-            search_pattern,
-            search_pattern
-        ])
+    
+        if text_part:
+            search_pattern = f"%{text_part}%"
+            conditions.append(text_condition)
+            parameters.extend([search_pattern]*4)
 
         conditions.append(f"amount{operator}?")
         parameters.append(amount_value)
 
     elif search_text:
         search_pattern = f"%{search_text}%"
+        conditions.append(text_condition)
+        parameters.extend([search_pattern]*4)
 
-        conditions.append("""
-                LOWER(title) LIKE LOWER(?)
-                OR LOWER(CAST(amount AS TEXT)) LIKE LOWER(?)
-                OR LOWER(category) LIKE LOWER(?)
-                OR LOWER(date) LIKE LOWER(?)
-            """)
-
-        parameters.extend([
-                    search_pattern,
-                    search_pattern,
-                    search_pattern,
-                    search_pattern
-                ])
-    query = "SELECT * FROM expenses"
+    query = "SELECT * FROM expenses "
 
     if conditions :
-        query+=" WHERE "+" AND ".join(conditions)
+        query+="WHERE"+"AND".join(conditions)+" "
+
+    #Amount sorting
+    if sort_option == "Amount : Low to High" :
+        query += " ORDER BY amount ASC"
+
+    elif sort_option == "Amount : High to Low" :
+        query += " ORDER BY amount DESC"
+
+    else:
+        query += " ORDER BY id ASC"
 
     cursor.execute(query , parameters)
     expenses = cursor.fetchall()
 
+    #Date sorting
+    if sort_option == "Date : Newest First" :
+        expenses.sort(
+            key = lambda expense : datetime.strptime(expense[4] , "%Y-%m-%d %I:%M %p"),reverse = True
+        )
+
+    elif sort_option == "Date : Oldest First" :
+        expenses.sort(
+                    key = lambda expense : datetime.strptime(expense[4] , "%Y-%m-%d %I:%M %p")
+                )
+    #Display expenses
     for item in expense_tree.get_children():
         expense_tree.delete(item)
 
@@ -578,7 +580,6 @@ def apply_filters():
                 date
             )
         )
-
 
 #Project_widgets
 
@@ -651,7 +652,7 @@ status_frame.grid(
 
 status_frame.grid_columnconfigure((0, 1, 2), weight=1)
 
-# Total Expenses Card
+#Total Expenses Card
 total_card = ctk.CTkFrame(
     status_frame,
     fg_color="#172033",
@@ -765,7 +766,7 @@ right_frame.grid(
 )
 
 right_frame.grid_columnconfigure((0,1,2,3) , weight = 1)
-right_frame.grid_rowconfigure(3 , weight = 1)
+right_frame.grid_rowconfigure(4 , weight = 1)
 
 form_title = ctk.CTkLabel(
     left_frame,
@@ -892,6 +893,41 @@ search_button.grid(row = 1 , column = 2 , padx = 10 , pady = 10)
 cancel_search_button = ctk.CTkButton(right_frame , text = "Clear Search" , command = cancel_search)
 cancel_search_button.grid(row = 1 , column = 3 , padx = 10 , pady = 10)
 
+
+sort_label = ctk.CTkLabel(
+    right_frame,
+    text = "Sort By"
+)
+sort_label.grid(row = 3 , column = 0  , padx = 10 , pady = 10)
+sort_combobox = ctk.CTkComboBox(
+    right_frame,
+    values = [
+        "Default",
+        "Amount : Low to High",
+        "Amount : High to Low",
+        "Date : Newest First",
+        "Date : Oldest First"
+    ],
+    width = 180,
+    fg_color = "#263449",
+    text_color = "#F1F5F9",
+    border_color = "#334155",
+    border_width = 1,
+    button_color = "#0F2C76",
+    button_hover_color = "#1A3D91",
+    dropdown_fg_color = "#1E293B",
+    dropdown_text_color = "#F1F5F9",
+    dropdown_hover_color = "#0F2C76"
+)
+sort_combobox.grid(row = 3 , column = 1 , padx = 10 , pady = 10)
+sort_combobox.set("Default")
+sort_button = ctk.CTkButton(right_frame ,
+                            text = "Sort" ,
+                            command = apply_filters ,
+                            fg_color = "#0F2C76",
+                            text_color = "#F1F5F9")
+sort_button.grid(row = 3 , column = 2 , padx = 10 , pady = 10)
+
 #Category Filter
 
 filter_label = ctk.CTkLabel(right_frame , text = "Category")
@@ -984,7 +1020,7 @@ expense_tree.column("Category" , width = 100)
 expense_tree.column("Date" , width = 90)
 
 
-expense_tree.grid(row = 3 , column = 0 , columnspan = 4 ,  padx = 15 , pady = 15 , sticky = "nseW")
+expense_tree.grid(row = 4 , column = 0 , columnspan = 4 ,  padx = 15 , pady = 15 , sticky = "nseW")
 expense_tree.bind("<<TreeviewSelect>>" , select_expense)
 
 
