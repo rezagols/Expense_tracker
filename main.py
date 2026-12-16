@@ -694,14 +694,14 @@ def show_expense_reports():
                                 corner_radius = 12)
     summary_frame.pack(fill = "x" , padx = 25 , pady = 10)
     total_label = ctk.CTkLabel(summary_frame,
-        text = f"Total Expenses:{format_amount(total_amount)}",
+        text = f"Total Expenses: {format_amount(total_amount)}",
         font = ("Arial" , 22 , "bold") , text_color = "#F1F5F9"
         )
     total_label.pack(pady = (20 , 8))
 
     count_label = ctk.CTkLabel(
         summary_frame,
-        text = f"Total Transactions:{total_transactions}",
+        text = f"Total Transactions: {total_transactions}",
         font = ("Arial" , 15),
         text_color = "#94A3B8"
     )
@@ -884,7 +884,7 @@ header_label.grid(
 
 subtitle_label = ctk.CTkLabel(
     main_frame,
-    text = "Manage your money ,track your expenses.",
+    text = "Manage your money, track your expenses.",
     font = ("Arial" , 13),
     text_color = "#94A3B8"
 )
@@ -1245,16 +1245,16 @@ style.configure(
     background = "#1E293B",
     foreground = "#E2E8F0",
     fieldbackground = "#1E293B",
-    rowheight = 35,
+    rowheight = 40,
     font = ("Arial" , 11),
     borderwidth = 0
     )
 
 style.configure(
     "Treeview.Heading",
-    background = "#263449",
+    background = "#172033",
     foreground = "#FFFFFF",
-    font = ("Arial" , 11 , "bold"),
+    font = ("Arial" , 11),
     relief = "flat"
 )
 
@@ -1270,7 +1270,7 @@ style.map(
 )
 
 expense_tree = ttk.Treeview(right_frame , columns = ("row" , "Title" , "Amount" , "Category" , "Date") , show = "headings")
-expense_tree.heading("row" , text = "row")
+expense_tree.heading("row" , text = "#")
 expense_tree.heading("Title" , text = "Title")
 expense_tree.heading("Amount" , text = "Amount")
 expense_tree.heading("Category" , text = "Category")
