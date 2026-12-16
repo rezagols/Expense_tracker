@@ -341,7 +341,7 @@ def update_expense():
                         , icon = "cancel" , justify = "center")
             return
 
-        if category == "select category" :
+        if category == "Select category" :
             CTkMessagebox(title = "Missing information" 
                         , message = "Please select the category!" 
                         , icon = "cancel" , justify = "center")
@@ -389,8 +389,6 @@ def update_expense():
             ,justify = "center"
         )
 
-        edit_status_label.configure(text = "")
-
         title_entry.delete(0 , "end")
         amount_entry.delete(0 , "end")
         category_combobox.set("Select category")
@@ -410,8 +408,6 @@ def cancel_edit():
             , icon = "cancel"
         )
         return
-
-    edit_status_label.configure(text = "")
 
     title_entry.delete(0 , "end")
     amount_entry.delete(0 , "end")
@@ -888,7 +884,7 @@ header_label.grid(
 
 subtitle_label = ctk.CTkLabel(
     main_frame,
-    text = "Manage your money ,Track your expenses.",
+    text = "Manage your money ,track your expenses.",
     font = ("Arial" , 13),
     text_color = "#94A3B8"
 )
@@ -1132,10 +1128,6 @@ report_button = ctk.CTkButton(
     command = show_expense_reports
 )
 report_button.grid(row = 6 , column = 2 , columnspan = 2 , padx = 8 , pady = 10 , sticky = "ew")
-
-edit_status_label = ctk.CTkLabel(right_frame , text = "")
-edit_status_label.grid(row = 6 , column = 2 , columnspan = 2 , padx = 8 , pady = 5 , sticky = "w")
-
 
 transactions_title = ctk.CTkLabel(
     right_frame,
