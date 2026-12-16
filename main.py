@@ -319,8 +319,6 @@ def edit_expense():
     date_entry.delete(0 , "end")
     date_entry.insert(0 , date)
 
-    edit_status_label.configure(text = "Editing expense ...")
-
 def update_expense():
         global editing_expense_id
 
@@ -513,11 +511,13 @@ def apply_filters():
         )
     text_part = ""
     text_condition = """
+        (
         LOWER(title) LIKE LOWER(?)
         OR LOWER(CAST(amount AS TEXT)) LIKE LOWER(?)
         OR LOWER(category) LIKE LOWER(?)
         OR LOWER(date) LIKE LOWER(?)
-        """
+        )
+    """
     if match :
         text_part = match.group(1).strip()
         operator = match.group(2)
@@ -529,7 +529,7 @@ def apply_filters():
             conditions.append(text_condition)
             parameters.extend([search_pattern]*4)
 
-        conditions.append(f"amount{operator}?")
+        conditions.append(f"amount{operator} ? ")
         parameters.append(amount_value)
 
     elif search_text:
@@ -540,7 +540,7 @@ def apply_filters():
     query = "SELECT * FROM expenses "
 
     if conditions :
-        query+="WHERE"+"AND".join(conditions)+" "
+        query+=" WHERE "+" AND ".join(conditions)+" "
 
     #Amount sorting
     if sort_option == "Amount : Low to High" :
