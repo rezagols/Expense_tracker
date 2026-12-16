@@ -586,7 +586,8 @@ def apply_filters():
 def show_expense_reports():
     report_window = ctk.CTkToplevel(root)
     report_window.title("Expense Reports")
-    report_window.geometry("850x750")
+    report_window.geometry("1000x750")
+    report_window.minsize(900 , 650)
     report_window.configure(fg_color = "#0B1120")
     report_window.resizable(False, False)
 
@@ -607,6 +608,17 @@ def show_expense_reports():
     """)
     report_data = cursor.fetchall()
 
+    if not report_data:
+        empty_label = ctk.CTkLabel(
+            report_window,
+            text = "No expenses recorded yet.",
+            font = ("Arial" , 18),
+            text_color = "#94A3B8"
+        )
+        empty_label.pack(expand = True)
+
+        return
+
     #Calculate overall totals
     total_amount = sum(row[1] for row in report_data)
     total_transactions = sum(row[2] for row in report_data)
@@ -623,31 +635,34 @@ def show_expense_reports():
             )
 
     #summary
-    summary_frame = ctk.CTkFrame(report_window , fg_color = "#172033")
+    summary_frame = ctk.CTkFrame(report_window, 
+                                fg_color = "#172033", 
+                                corner_radius = 12)
     summary_frame.pack(fill = "x" , padx = 25 , pady = 10)
-    total_label = ctk.CTkLabel(summary_frame , text = f"Total Expenses:{format_amount(total_amount)}",
-        font = ("Arial" , 18 , "bold") , text_color = "#F1F5F9"
+    total_label = ctk.CTkLabel(summary_frame,
+        text = f"Total Expenses:{format_amount(total_amount)}",
+        font = ("Arial" , 22 , "bold") , text_color = "#F1F5F9"
         )
-    total_label.pack(pady = (15,5))
+    total_label.pack(pady = (20 , 8))
 
     count_label = ctk.CTkLabel(
         summary_frame,
         text = f"Total Transactions:{total_transactions}",
-        font = ("Arial" , 14),
+        font = ("Arial" , 15),
         text_color = "#94A3B8"
     )
-    count_label.pack(pady = (5,15))
+    count_label.pack(pady = (5 , 20))
 
     #Category report table
     report_tree = ttk.Treeview(
         report_window,
         columns = ("category" , "amount" , "count" , "percentage"),
         show = "headings",
-        height = 8
+        height = 5
     )
     report_tree.heading("category", text = "Category")
     report_tree.heading("amount", text = "Total Amount")
-    report_tree.heading("count", text = "Transaction")
+    report_tree.heading("count", text = "Transactions")
     report_tree.heading("percentage" , text = "Percentage")
 
     report_tree.column("category" , anchor = "center" , width = 180)
@@ -655,7 +670,7 @@ def show_expense_reports():
     report_tree.column("count" , anchor = "center" , width = 180)
     report_tree.column("percentage" , anchor = "center" , width = 120)
 
-    report_tree.pack(fill = "both" , expand = True , padx = 25 , pady = 15)
+    report_tree.pack(fill = "x" , expand = False , padx = 25 , pady = 10)
 
     for category , amount , percentage in category_percentages:
         report_tree.insert(
@@ -707,7 +722,7 @@ def show_expense_reports():
         )
         ax.set_position([0.02,0.1,0.9,0.8])
         ax.set_title(
-            "Expenses by Category",
+            "Expenses Distribution",
             color = "#F1F5F9"
         )
         figure.patch.set_facecolor("#0B1120")
