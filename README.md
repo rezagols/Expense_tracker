@@ -1,3 +1,54 @@
-# Expense_tracker
+# Expense Tracker
 
-A simple expense tracker built with python , customtkinter
+A desktop application for managing and tracking personal expenses, developed with Python.
+
+## Features
+
+- Add, edit, and delete expenses
+- Search expenses by title or amount
+- Filter expenses by category
+- Sort expenses by different criteria
+- Track total expenses, transaction count, and average expense
+- Generate expense reports
+- Visualize spending data using pie and bar charts
+- Export expense reports to CSV
+- Store expense data locally using SQLite
+- Dark-themed graphical user interface
+
+## Technologies
+
+- Python
+- CustomTkinter
+- SQLite
+- Matplotlib
+- Tkinter / ttk
+
+## Installation
+
+1. Clone this repository:
+
+```bash
+git clone YOUR_REPOSITORY_URL
+```
+
+2. Install the required dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+3. Run the application:
+
+```bash
+python main.py
+```
+
+## Database
+
+The application uses SQLite to store expense records locally.
+
+The database is created and managed by the application.
+
+## Author
+
+Mohammadreza Golestan
