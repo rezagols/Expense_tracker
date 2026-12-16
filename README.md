@@ -28,7 +28,7 @@ A desktop application for managing and tracking personal expenses, developed wit
 1. Clone this repository:
 
 ```bash
-git clone YOUR_REPOSITORY_URL
+git clone https://github.com/rezagols/Expense_tracker.git
 ```
 
 2. Install the required dependencies:
