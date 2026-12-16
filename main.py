@@ -593,7 +593,7 @@ def show_expense_reports():
     #window_title
     title_label = ctk.CTkLabel(
         report_window,
-        text = "expense Reports",
+        text = "Expense Reports",
         font = ("Arial" , 24 , "bold"),
         text_color = "#F1F5F9"
     )
@@ -668,7 +668,26 @@ def show_expense_reports():
             )
         )
 
+    chart_frame = ctk.CTkFrame(
+        report_window,
+        fg_color = "transparent"
+    )
+
+    chart_frame.pack(
+        fill = "both",
+        expand = True,
+        padx = 15,
+        pady = 10
+    )
+    chart_frame.grid_columnconfigure((0,1),weight = 1)
+    chart_frame.grid_rowconfigure(0,weight = 1)
+
     #Create Pie Chart
+    bar_colors = ["#3B82F6",
+                "#F59E0B",
+                "#64748B",
+                "#60A5FA",
+                "#D97706"]
     if category_percentages:
         categories = [row[0] for row in category_percentages]
         percentages = [row[2] for row in category_percentages]
@@ -679,8 +698,14 @@ def show_expense_reports():
             percentages,
             labels = categories,
             autopct = "%1.2f%%",
-            startangle = 90
+            startangle = 90,
+            colors = [
+                bar_colors[i % len(bar_colors)]
+                for i in range(len(categories))
+                ],
+            textprops = {"color" : "#F1F5F9" , "fontsize" : 11}
         )
+        ax.set_position([0.02,0.1,0.9,0.8])
         ax.set_title(
             "Expenses by Category",
             color = "#F1F5F9"
@@ -690,15 +715,62 @@ def show_expense_reports():
 
         chart_canvas = FigureCanvasTkAgg(
             figure,
-            master = report_window
+            master = chart_frame
         )
         chart_canvas.draw()
-        chart_canvas.get_tk_widget().pack(
-            fill = "x",
-            expand = True,
-            padx = 25,
-            pady = 15
+        chart_canvas.get_tk_widget().grid(
+            row = 0,
+            column = 0,
+            padx = 10,
+            pady = 10,
+            sticky = "nsew"
         )
+
+        #Create Bar Chart
+        bar_figure = Figure(figsize = (6,4) , dpi = 100)
+        bar_ax = bar_figure.add_subplot(111)
+
+        categories = [row[0] for row in category_percentages]
+        amounts = [row[1] for row in category_percentages]
+
+        bars = bar_ax.bar(categories,
+                        amounts,
+                        color = [
+                            bar_colors[i % len(bar_colors)]
+                            for i in range(len(categories))
+                        ],
+                        width = 0.65
+                        )
+
+        bar_ax.bar_label(
+            bars,
+            labels = [format_amount(amount) for amount in amounts],
+            padding = 5,
+            color = "#F1F5F9",
+            fontsize = 11
+        )
+        bar_ax.margins(y = 0.15)
+
+        bar_ax.set_title("Expenses by Category" , color = "#F1F5F9")
+        bar_ax.set_xlabel("Category" , color = "#F1F5F9")
+        bar_ax.set_ylabel("Amount ($)" , color = "#F1F5F9")
+
+        bar_ax.tick_params(axis = "x" , colors = "#F1F5F9")
+        bar_ax.tick_params(axis = "y" , colors = "#F1F5F9")
+
+        bar_figure.patch.set_facecolor("#0B1120")
+        bar_ax.set_facecolor("#172033")
+
+        bar_figure.tight_layout()
+        bar_canvas = FigureCanvasTkAgg(bar_figure , master = chart_frame)
+        bar_canvas.draw()
+
+        bar_canvas.get_tk_widget().grid(
+            row = 0,
+            column = 1,
+            padx = 10,
+            pady = 10,
+            sticky = "nsew")
 
 #Project_widgets
 
