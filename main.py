@@ -6,6 +6,8 @@ from datetime import datetime
 import re
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+import csv
+from tkinter import filedialog
 
 ctk.set_appearance_mode("dark")
 
@@ -590,7 +592,7 @@ def show_expense_reports():
     report_window.minsize(900 , 650)
     report_window.configure(fg_color = "#0B1120")
     report_window.resizable(False, False)
-
+    
     #window_title
     title_label = ctk.CTkLabel(
         report_window,
@@ -634,6 +636,62 @@ def show_expense_reports():
             (category , amount , percentage)
             )
 
+    def export_report():
+        file_path = filedialog.asksaveasfilename(
+            defaultextension = ".csv",
+            filetypes = [("CSV files" , "*.csv")],
+            initialfile = "expense_report.csv"
+        )
+
+        if not file_path:
+            return
+
+        with open(file_path,
+                "w",
+                newline = "",
+                encoding = "utf-8-sig") as file:
+            writer = csv.writer(file)
+
+            writer.writerow([
+                "Category",
+                "Total Amount",
+                "Transactions",
+                "Percentage"
+            ])
+            for category , amount , count in report_data:
+                percentage = (amount / total_amount) * 100
+
+                writer.writerow([
+                    category,
+                    amount,
+                    count,
+                    f"{percentage:.2f}%"
+                ])
+            writer.writerow([])
+            writer.writerow(["Total Expenses" , total_amount])
+            writer.writerow(["Total transactions" , total_transactions])
+
+        CTkMessagebox(title = "Success",
+                    message = "Report exported successfully!")
+
+    # Export Button
+    export_button = ctk.CTkButton(
+        report_window,
+        text="Export to CSV",
+        command=export_report,
+        width=250,
+        height=45,
+        fg_color="#0F2C76",
+        hover_color="#1D4ED8",
+        font=("Arial", 14, "bold")
+    )
+    export_button.pack(
+        side="bottom",
+        fill="x",
+        padx=25,
+        pady=15
+    )
+    
     #summary
     summary_frame = ctk.CTkFrame(report_window, 
                                 fg_color = "#172033", 
@@ -694,6 +752,7 @@ def show_expense_reports():
         padx = 15,
         pady = 10
     )
+
     chart_frame.grid_columnconfigure((0,1),weight = 1)
     chart_frame.grid_rowconfigure(0,weight = 1)
 
