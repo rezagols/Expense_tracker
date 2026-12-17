@@ -11,7 +11,7 @@ from tkinter import filedialog
 from pathlib import Path
 import shutil
 import os
-
+import math
 
 ctk.set_appearance_mode("dark")
 
@@ -127,12 +127,13 @@ def add_expense():
             , message = "Please enter a valid number for the amount!"
             , icon = "cancel")
         return
-    if amount <= 0 :
-            CTkMessagebox(title = "Invalid amount" 
-                        , message = "Amount must be greater than zero!"
-                        , icon = "cancel")
-            return
-
+    if not math.isfinite(amount) or amount <= 0:
+        CTkMessagebox(
+            title="Error",
+            message="Please enter a valid positive amount."
+        )
+        return
+    
     cursor.execute("""
 INSERT INTO expenses (title , amount , category , date)
 values(? , ? , ? , ?)
@@ -372,11 +373,12 @@ def update_expense():
                         , icon = "cancel")
             return
 
-        if amount <= 0 :
-                    CTkMessagebox(title = "Invalid amount" 
-                                , message = "Amount must be greater than zero!"
-                                , icon = "cancel")
-                    return
+        if not math.isfinite(amount) or amount <= 0:
+            CTkMessagebox(
+                title="Error",
+                message="Please enter a valid positive amount."
+            )
+            return
 
 
         cursor.execute("""UPDATE expenses SET title = ?
@@ -1321,5 +1323,11 @@ for button in all_buttons :
 
 show_expenses()
 update_total()
+
+def on_closing():
+    conn.close()
+    root.destroy()
+
+root.protocol("WM_DELETE_WINDOW", on_closing)
 
 root.mainloop()
