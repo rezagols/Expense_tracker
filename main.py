@@ -1140,7 +1140,8 @@ date_entry = ctk.CTkEntry(left_frame ,
                         fg_color = "#263449" ,
                         text_color = "#F1F5F9" ,
                         border_color = "#334155" ,
-                        border_width = 1)
+                        border_width = 1,
+                        placeholder_text = "YYYY-MM-DD HH:MM:SS" )
 date_label.grid(row = 4 , column = 0 , padx = 15 , pady = 10 , sticky = "w" )
 date_entry.grid(row = 4 , column = 1 , padx = 15 , pady = 10 )
 
