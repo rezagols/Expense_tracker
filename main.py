@@ -9,7 +9,6 @@ from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 import csv
 from tkinter import filedialog
 from pathlib import Path
-import shutil
 import os
 import math
 
@@ -51,6 +50,30 @@ category TEXT,
 date TEXT
 )
 """)
+
+# Migrate old date format to new date format
+
+cursor.execute("SELECT id, date FROM expenses")
+old_dates = cursor.fetchall()
+
+for expense_id, old_date in old_dates:
+    try:
+        parsed_date = datetime.strptime(
+            old_date,
+            "%Y-%m-%d %I:%M %p"
+        )
+
+        new_date = parsed_date.strftime("%Y-%m-%d %H:%M:%S")
+
+        cursor.execute(
+            "UPDATE expenses SET date = ? WHERE id = ?",
+            (new_date, expense_id)
+        )
+
+    except (ValueError, TypeError):
+        continue
+
+conn.commit()
 
 cursor.execute("""
     UPDATE expenses
@@ -114,10 +137,12 @@ def add_expense():
     date = date_entry.get().strip()
 
     try:
-        datetime.strptime(date , "%Y-%m-%d %I:%M %p")
+        parsed_date = datetime.strptime(date, "%Y-%m-%d %H:%M:%S")
+        date = parsed_date.strftime("%Y-%m-%d %H:%M:%S")
+
     except ValueError :
         CTkMessagebox(title = "Invalid date"
-                    , message = "Please enter date and time in the format :\n Year-month-day hour:minute AM/PM" 
+                    , message = "Please enter date and time in the format :\n YYYY-MM-DD HH:MM:SS" 
                     , icon = "cancel")
         return
     try :
@@ -357,10 +382,12 @@ def update_expense():
             return
 
         try:
-            datetime.strptime(date , "%Y-%m-%d %I:%M %p")
+            parsed_date = datetime.strptime(date, "%Y-%m-%d %H:%M:%S")
+            date = parsed_date.strftime("%Y-%m-%d %H:%M:%S")
+        
         except ValueError :
             CTkMessagebox(title = "Invalid date"
-                        , message = "Please enter date and time in the format :\n Year-month-day hour:minute AM/PM" 
+                        , message = "Please enter date and time in the format :\nYYYY-MM-DD HH:MM:SS" 
                         , icon = "cancel")
             return
 
@@ -561,16 +588,20 @@ def apply_filters():
     cursor.execute(query , parameters)
     expenses = cursor.fetchall()
 
-    #Date sorting
-    if sort_option == "Date : Newest First" :
+#Date sorting
+    if sort_option == "Date : Newest First":
         expenses.sort(
-            key = lambda expense : datetime.strptime(expense[4] , "%Y-%m-%d %I:%M %p"),reverse = True
+            key=lambda expense: datetime.strptime(
+                expense[4], "%Y-%m-%d %H:%M:%S"
+            ),
+            reverse=True
+    )
+    elif sort_option == "Date : Oldest First":
+        expenses.sort(
+            key=lambda expense: datetime.strptime(
+                expense[4], "%Y-%m-%d %H:%M:%S"
+            )
         )
-
-    elif sort_option == "Date : Oldest First" :
-        expenses.sort(
-                    key = lambda expense : datetime.strptime(expense[4] , "%Y-%m-%d %I:%M %p")
-                )
     #Display expenses
     for item in expense_tree.get_children():
         expense_tree.delete(item)
