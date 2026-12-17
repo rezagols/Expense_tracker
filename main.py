@@ -649,32 +649,38 @@ def show_expense_reports():
 
         if not file_path:
             return
-
-        with open(file_path,
-                "w",
-                newline = "",
-                encoding = "utf-8-sig") as file:
-            writer = csv.writer(file)
-
-            writer.writerow([
-                "Category",
-                "Total Amount",
-                "Transactions",
-                "Percentage"
-            ])
-            for category , amount , count in report_data:
-                percentage = (amount / total_amount) * 100
-
+        try:
+            with open(file_path,
+                    "w",
+                    newline = "",
+                    encoding = "utf-8-sig") as file:
+                writer = csv.writer(file)
                 writer.writerow([
-                    category,
-                    amount,
-                    count,
-                    f"{percentage:.2f}%"
+                    "Category",
+                    "Total Amount",
+                    "Transactions",
+                    "Percentage"
                 ])
-            writer.writerow([])
-            writer.writerow(["Total Expenses" , total_amount])
-            writer.writerow(["Total transactions" , total_transactions])
+                for category , amount , count in report_data:
+                    percentage = (amount / total_amount) * 100 if total_amount > 0 else 0
+                    
+                    writer.writerow([
+                        category,
+                        amount,
+                        count,
+                        f"{percentage:.2f}%"
+                    ])
+                writer.writerow([])
+                writer.writerow(["Total Expenses" , total_amount])
+                writer.writerow(["Total transactions" , total_transactions])
 
+        except (OSError, csv.Error) as e:
+            CTkMessagebox(
+                title="Export Error",
+                message=f"Could not export report:\n{e}",
+                icon="cancel"
+            )
+            return
         CTkMessagebox(title = "Success",
                     message = "Report exported successfully!")
 
