@@ -184,3 +184,8 @@ cython_debug/
 .vscode/
 *.db
 *.sqlite3
+
+# PyInstaller
+build/
+dist/
+*.spec

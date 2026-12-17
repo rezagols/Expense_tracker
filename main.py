@@ -8,6 +8,10 @@ from matplotlib.figure import Figure
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 import csv
 from tkinter import filedialog
+from pathlib import Path
+import shutil
+import os
+
 
 ctk.set_appearance_mode("dark")
 
@@ -29,8 +33,12 @@ y = (screen_height - 720)//2
 root.geometry(f"1200x720+{x}+{y}")
 
 #Project_database
+app_data_dir = Path(os.environ["APPDATA"]) / "ExpenseTracker"
+app_data_dir.mkdir(parents=True, exist_ok=True)
 
-conn = sqlite3.connect("expense.db")
+db_path = app_data_dir / "expense.db"
+
+conn = sqlite3.connect(db_path)
 
 cursor = conn.cursor()
 
