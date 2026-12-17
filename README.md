@@ -15,6 +15,16 @@ A desktop application for managing and tracking personal expenses, developed wit
 - Store expense data locally using SQLite
 - Dark-themed graphical user interface
 
+## Screenshots
+
+### Main Dashboard
+
+![Main Dashboard](screenshots/dashboard.png)
+
+### Expense Reports
+
+![Expense Reports](screenshots/reports.png)
+
 ## Technologies
 
 - Python
