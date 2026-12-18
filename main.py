@@ -122,7 +122,9 @@ def update_total():
         text=f"{average:,.2f}$"
     )
 def add_expense():
-    if title_entry.get().strip() == "" or amount_entry.get() == "" or date_entry.get().strip() == "" :
+    if (title_entry.get().strip() == "" 
+    or amount_entry.get() == "" 
+    or date_entry.get().strip() == "") :
             CTkMessagebox(
                 title = "Missing information"
                 , message = "Please fill in all fields"
@@ -214,7 +216,7 @@ def add_expense():
 
 def show_expenses():
     try:
-        cursor.execute("SELECT * FROM expenses")
+        cursor.execute("SELECT * FROM expenses ORDER BY id ASC")
         expenses = cursor.fetchall()
     except sqlite3.Error as e:
         CTkMessagebox(
@@ -223,6 +225,9 @@ def show_expenses():
             icon="cancel"
         )
         return
+    # Clear existing rows
+    for item in expense_tree.get_children():
+        expense_tree.delete(item)
 
     for number , expense in enumerate(expenses , start = 1):
         expense_id , title , amount , category , date = expense
@@ -230,99 +235,6 @@ def show_expenses():
             , "end" 
             ,iid = str(expense_id) 
             , values = [number , title , format_amount(amount) , category , date] )
-
-def search_expenses():
-    search_text = search_entry.get().strip()
-
-    if search_text == "":
-        CTkMessagebox(
-            title="Missing search",
-            message="Please enter something to search!",
-            icon="cancel",
-            justify="center"
-        )
-        return
-
-    search_text = search_text.replace("$","").strip()
-
-    match = re.fullmatch(
-        r"(.*?)(>=|<=|>|<|=)\s*(-?\d+(?:\.\d+)?)", search_text
-    )
-    if match :
-        text_part = match.group(1).strip()
-        operator = match.group(2)
-        amount_value = float(match.group(3))
-        operators = {
-            ">" : ">",
-            "<" : "<",
-            ">=" : ">=",
-            "<=" : "<=",
-            "=" : "="}
-        sql_operator = operators[operator]
-
-        if text_part :
-            search_pattern = f"%{text_part}%"
-
-            query = f"""
-                SELECT *
-                FROM expenses
-                WHERE(
-                LOWER(title) LIKE LOWER(?)
-                OR LOWER(CAST(amount AS TEXT)) LIKE LOWER(?)
-                OR LOWER(category) LIKE LOWER(?)
-                OR LOWER(date) LIKE LOWER(?)
-                )
-                AND amount{sql_operator}?
-            """
-        
-            cursor.execute(query,(search_pattern
-                        ,search_pattern
-                        ,search_pattern
-                        ,search_pattern
-                        ,amount_value))
-        else:
-            query = f"""
-                SELECT*
-                FROM expenses
-                WHERE amount{sql_operator}?
-            """        
-            cursor.execute(query , (amount_value,))
-        
-    else:
-            search_pattern = f"%{search_text}%"
-            cursor.execute("""
-            SELECT *
-            FROM expenses
-            WHERE(
-            LOWER(title) LIKE LOWER(?)
-            OR LOWER(CAST(amount AS TEXT)) LIKE LOWER(?)
-            OR LOWER(category) LIKE LOWER(?)
-            OR LOWER(date) LIKE LOWER(?)
-            )
-    """,(
-        search_pattern,
-        search_pattern,
-        search_pattern,
-        search_pattern
-    ))
-
-    expenses = cursor.fetchall()
-
-    for item in expense_tree.get_children():
-        expense_tree.delete(item)
-
-    for number, expense in enumerate(expenses , start = 1):
-        expense_id , title , amount , category , date = expense
-        expense_tree.insert("" ,
-                            "end" ,
-                            iid = str(expense_id) ,
-                            values = (number ,
-                                    title ,
-                                    format_amount(amount) ,
-                                    category ,
-                                    date
-                                    )
-                                )
 
 def cancel_search():
     search_entry.delete(0 , "end")
@@ -337,15 +249,6 @@ def update_row_numbers():
 
         expense_tree.item(item , values = values)
 
-def select_expense(event):
-    selected_item = expense_tree.selection()
-
-    if selected_item :
-        item = selected_item[0]
-
-        values = expense_tree.item(item , "values")
-
-        row_number = values[0]
 
 def cancel_selection():
     selected_item = expense_tree.selection()
@@ -370,7 +273,18 @@ def edit_expense():
                     , icon = "cancel")
         return
 
-    editing_expense_id = int(selected_item[0])
+    try:
+        editing_expense_id = int(selected_item[0])
+
+    except (ValueError, TypeError):
+        editing_expense_id = None
+
+        CTkMessagebox(
+            title="Invalid Selection",
+            message="The selected expense is invalid.",
+            icon="cancel"
+        )
+        return
 
     try:
         cursor.execute(
@@ -385,6 +299,7 @@ def edit_expense():
         expense = cursor.fetchone()
 
     except sqlite3.Error as e:
+        editing_expense_id = None
         CTkMessagebox(
             title="Database Error",
             message=f"Could not retrieve expense:\n{e}",
@@ -393,6 +308,7 @@ def edit_expense():
         return
 
     if expense is None:
+        editing_expense_id = None
         CTkMessagebox(
             title="Error",
             message="The selected expense no longer exists.",
@@ -485,6 +401,15 @@ def update_expense():
                 WHERE id = ?
                 """, (title, amount, category, date, editing_expense_id))
 
+            if cursor.rowcount == 0:
+                conn.rollback()
+                CTkMessagebox(
+                    title="Not Found",
+                    message="The selected expense no longer exists.",
+                    icon="cancel"
+                )
+                return
+
             conn.commit()
 
         except sqlite3.Error as e:
@@ -498,9 +423,23 @@ def update_expense():
 
         update_total()
 
-        current_values = expense_tree.item(str(editing_expense_id) , "values")
-
-        expense_tree.item(str(editing_expense_id) , values = (current_values[0] , title , format_amount(amount) , category , date))
+        if expense_tree.exists(str(editing_expense_id)):
+            current_values = expense_tree.item(
+            str(editing_expense_id),
+            "values"
+        )
+            expense_tree.item(
+                str(editing_expense_id),
+                values=(
+                    current_values[0],
+                    title,
+                    format_amount(amount),
+                    category,
+                    date
+                )
+            )
+        else:
+            apply_filters()
         
         CTkMessagebox(
             title = "Success" 
@@ -546,13 +485,33 @@ def delete_expense():
         )
         return
 
-    expense_id = int(selected_item[0])
+    try:
+        expense_id = int(selected_item[0])
+
+    except (ValueError, TypeError):
+        CTkMessagebox(
+            title="Invalid Selection",
+            message="The selected expense is invalid.",
+            icon="cancel"
+        )
+        return
 
     try:
         cursor.execute(
             "DELETE FROM expenses WHERE id = ?",
             (expense_id,)
     )
+        if cursor.rowcount == 0:
+            CTkMessagebox(
+                title="Not Found",
+                message="The selected expense no longer exists.",
+                icon="cancel"
+            )
+            conn.rollback()
+            expense_tree.delete(selected_item[0])
+            update_row_numbers()
+            update_total()
+            return
         conn.commit()
 
     except sqlite3.Error as e:
@@ -578,42 +537,6 @@ def format_amount(amount):
         return f"{amount:g}$"
     except ValueError:
         return str(amount)
-
-def filter_expenses():
-    selected_category = filter_combobox.get()
-
-    if selected_category == "All" :
-        cursor.execute("""
-        SELECT *
-        FROM expenses
-        WHERE category = ?
-    """)
-    else:
-        cursor.execute("""
-            SELECT *
-            FROM expenses
-            WHERE category = ?
-    """ , (selected_category,))
-
-    expenses = cursor.fetchall()
-
-    for item in expense_tree.get_children():
-        expense_tree.delete(item)
-
-    for number, expense in enumerate(expenses , start = 1):
-        expense_id,title,amount,category,date = expense
-        expense_tree.insert(
-            "",
-            "end",
-            iid = str(expense_id),
-            values = (
-                number,
-                title,
-                format_amount(amount),
-                category,
-                date
-            )
-        )
 
 def cancel_filter():
     filter_combobox.set("All")
@@ -656,7 +579,13 @@ def apply_filters():
         text_part = match.group(1).strip()
         operator = match.group(2)
         amount_value = float(match.group(3))
-
+        if not math.isfinite(amount_value):
+            CTkMessagebox(
+                title="Invalid Search",
+                message="Please enter a valid amount.",
+                icon="cancel"
+            )
+            return
     
         if text_part:
             search_pattern = f"%{text_part}%"
@@ -941,7 +870,7 @@ def show_expense_reports():
                 "#64748B",
                 "#60A5FA",
                 "#D97706"]
-    if category_percentages:
+    if category_percentages and total_amount > 0:
         categories = [row[0] for row in category_percentages]
         percentages = [row[2] for row in category_percentages]
 
@@ -1469,7 +1398,6 @@ expense_tree.column("Date" , width = 90)
 
 
 expense_tree.grid(row = 4 , column = 0 , columnspan = 4 ,  padx = 15 , pady = 15 , sticky = "nseW")
-expense_tree.bind("<<TreeviewSelect>>" , select_expense)
 
 
 button_color = "#0F2C76"
@@ -1493,8 +1421,14 @@ show_expenses()
 update_total()
 
 def on_closing():
-    conn.close()
-    root.destroy()
+    try:
+        conn.close()
+
+    except sqlite3.Error as e:
+        print(f"Database closing error: {e}")
+
+    finally:
+        root.destroy()
 
 root.protocol("WM_DELETE_WINDOW", on_closing)
 
