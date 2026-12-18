@@ -89,15 +89,24 @@ editing_expense_id = None
 #Project_Funcions
 
 def update_total():
-    cursor.execute("""
-        SELECT
+    try:
+        cursor.execute("""
+            SELECT
             SUM(amount),
             COUNT(*),
             AVG(amount)
-        FROM expenses
-    """)
+            FROM expenses
+        """)
 
-    total, count, average = cursor.fetchone()
+        total, count, average = cursor.fetchone()
+
+    except sqlite3.Error as e:
+        CTkMessagebox(
+            title="Database Error",
+            message=f"Could not update dashboard:\n{e}",
+            icon="cancel"
+        )
+        return
 
     total = total if total is not None else 0
     count = count if count is not None else 0
@@ -122,18 +131,26 @@ def add_expense():
             )
             return
 
-    if category_combobox.get() == "Select category":
-            CTkMessagebox(
-                title = "Missing information"
-                , message = "Please select the category!"
-                , icon = "cancel"
-                , justify = "center"
-            )
-            return
+    category = category_combobox.get()
+
+    valid_categories = [
+        "Food",
+        "Transport",
+        "Shopping",
+        "Entertainment",
+        "Other"
+    ]
+
+    if category not in valid_categories:
+        CTkMessagebox(
+            title = "Invalid category",
+            message = "Please select a valid category!",
+            icon = "cancel"
+        )
+        return
 
     title = title_entry.get().strip()
     amount = amount_entry.get()
-    category = category_combobox.get()
     date = date_entry.get().strip()
 
     try:
@@ -159,12 +176,23 @@ def add_expense():
         )
         return
     
-    cursor.execute("""
-INSERT INTO expenses (title , amount , category , date)
-values(? , ? , ? , ?)
-""" , (title , amount , category , date))
+    try:
+        cursor.execute("""
+            INSERT INTO expenses (title, amount, category, date)
+            VALUES (?, ?, ?, ?)
+        """, (title, amount, category, date))
 
-    conn.commit()
+        conn.commit()
+
+    except sqlite3.Error as e:
+        conn.rollback()
+
+        CTkMessagebox(
+            title="Database Error",
+            message=f"Could not save expense:\n{e}",
+            icon="cancel"
+        )
+        return
 
     expense_tree.insert("" 
                         , "end" 
@@ -185,8 +213,16 @@ values(? , ? , ? , ?)
     update_total()
 
 def show_expenses():
-    cursor.execute("SELECT * FROM expenses")
-    expenses = cursor.fetchall()
+    try:
+        cursor.execute("SELECT * FROM expenses")
+        expenses = cursor.fetchall()
+    except sqlite3.Error as e:
+        CTkMessagebox(
+            title="Database Error",
+            message=f"Could not load expenses:\n{e}",
+            icon="cancel"
+        )
+        return
 
     for number , expense in enumerate(expenses , start = 1):
         expense_id , title , amount , category , date = expense
@@ -336,10 +372,34 @@ def edit_expense():
 
     editing_expense_id = int(selected_item[0])
 
-    cursor.execute("SELECT title , amount , category , date FROM expenses WHERE id = ?" , (editing_expense_id,))
+    try:
+        cursor.execute(
+            """
+            SELECT title, amount, category, date
+            FROM expenses
+            WHERE id = ?
+            """,
+            (editing_expense_id,)
+        )
 
-    expense = cursor.fetchone()
+        expense = cursor.fetchone()
 
+    except sqlite3.Error as e:
+        CTkMessagebox(
+            title="Database Error",
+            message=f"Could not retrieve expense:\n{e}",
+            icon="cancel"
+        )
+        return
+
+    if expense is None:
+        CTkMessagebox(
+            title="Error",
+            message="The selected expense no longer exists.",
+            icon="cancel"
+        )
+        return
+    
     title , amount , category , date = expense
 
     title_entry.delete(0 , "end")
@@ -369,16 +429,27 @@ def update_expense():
         category = category_combobox.get()
         date = date_entry.get().strip()
 
-        if title_entry.get().strip() == "" or amount == "" or date_entry.get().strip() == "" :
+        if title == "" or amount.strip() == "" or date == "" :
             CTkMessagebox(title = "Missing information" 
                         , message = "Please fill in all fields!" 
                         , icon = "cancel" , justify = "center")
             return
 
-        if category == "Select category" :
-            CTkMessagebox(title = "Missing information" 
-                        , message = "Please select the category!" 
-                        , icon = "cancel" , justify = "center")
+        valid_categories = [
+            "Food",
+            "Transport",
+            "Shopping",
+            "Entertainment",
+            "Other"
+        ]
+        
+        if category not in  valid_categories :
+            CTkMessagebox(
+                title = "Invalid category",
+                message = "Please select a valid category!", 
+                icon = "cancel",
+                justify = "center"
+            )
             return
 
         try:
@@ -407,12 +478,23 @@ def update_expense():
             )
             return
 
+        try:
+            cursor.execute("""
+                UPDATE expenses
+                SET title = ?, amount = ?, category = ?, date = ?
+                WHERE id = ?
+                """, (title, amount, category, date, editing_expense_id))
 
-        cursor.execute("""UPDATE expenses SET title = ?
-        , amount = ? , category = ? , date = ? 
-        WHERE id = ?""" , (title , amount , category , date , editing_expense_id))
+            conn.commit()
 
-        conn.commit()
+        except sqlite3.Error as e:
+            conn.rollback()
+            CTkMessagebox(
+                title="Database Error",
+                message=f"Could not update expense:\n{e}",
+                icon="cancel"
+            )
+            return
 
         update_total()
 
@@ -466,9 +548,21 @@ def delete_expense():
 
     expense_id = int(selected_item[0])
 
-    cursor.execute("DELETE FROM expenses WHERE id = ?" , (expense_id,))
+    try:
+        cursor.execute(
+            "DELETE FROM expenses WHERE id = ?",
+            (expense_id,)
+    )
+        conn.commit()
 
-    conn.commit()
+    except sqlite3.Error as e:
+        conn.rollback()
+        CTkMessagebox(
+            title="Database Error",
+            message=f"Could not delete expense:\n{e}",
+            icon="cancel"
+        )
+        return
 
     expense_tree.delete(selected_item[0])
     update_row_numbers()
@@ -524,7 +618,15 @@ def filter_expenses():
 def cancel_filter():
     filter_combobox.set("All")
     apply_filters()
-    
+
+def parse_expense_date(expense):
+    try:
+        return datetime.strptime(
+            expense[4],
+            "%Y-%m-%d %H:%M:%S"
+        )
+    except (ValueError, TypeError):
+        return datetime.min
 
 def apply_filters():
     search_text = search_entry.get().strip()
@@ -533,7 +635,6 @@ def apply_filters():
 
     conditions = []
     parameters = []
-
 
     if selected_category != "All" :
         conditions.append("category = ?")
@@ -585,23 +686,29 @@ def apply_filters():
     else:
         query += " ORDER BY id ASC"
 
-    cursor.execute(query , parameters)
-    expenses = cursor.fetchall()
+    try:
+        cursor.execute(query, parameters)
+        expenses = cursor.fetchall()
 
-#Date sorting
+    except sqlite3.Error as e:
+        CTkMessagebox(
+            title="Database Error",
+            message=f"Could not retrieve expenses:\n{e}",
+            icon="cancel"
+        )
+        return
+
+    #Date sorting
     if sort_option == "Date : Newest First":
         expenses.sort(
-            key=lambda expense: datetime.strptime(
-                expense[4], "%Y-%m-%d %H:%M:%S"
-            ),
+            key=parse_expense_date,
             reverse=True
-    )
+        )
+
     elif sort_option == "Date : Oldest First":
         expenses.sort(
-            key=lambda expense: datetime.strptime(
-                expense[4], "%Y-%m-%d %H:%M:%S"
-            )
-        )
+            key=parse_expense_date
+    )
     #Display expenses
     for item in expense_tree.get_children():
         expense_tree.delete(item)
@@ -640,12 +747,24 @@ def show_expense_reports():
     title_label.pack(pady = 20)
 
     #Get expenses grouped by category
-    cursor.execute("""
-        SELECT category,SUM(amount),COUNT(*) FROM expenses
-        GROUP BY category
-        ORDER BY SUM(amount) DESC
-    """)
-    report_data = cursor.fetchall()
+    try:
+        cursor.execute("""
+            SELECT category, SUM(amount), COUNT(*)
+            FROM expenses
+            GROUP BY category
+            ORDER BY SUM(amount) DESC
+        """)
+
+        report_data = cursor.fetchall()
+
+    except sqlite3.Error as e:
+        CTkMessagebox(
+            title="Database Error",
+            message=f"Could not generate expense report:\n{e}",
+            icon="cancel"
+        )
+        report_window.destroy()
+        return
 
     if not report_data:
         empty_label = ctk.CTkLabel(
@@ -659,8 +778,25 @@ def show_expense_reports():
         return
 
     #Calculate overall totals
-    total_amount = sum(row[1] for row in report_data)
-    total_transactions = sum(row[2] for row in report_data)
+# Calculate overall totals
+    try:
+        cursor.execute("""
+            SELECT
+            COALESCE(SUM(amount), 0),
+            COUNT(*)
+            FROM expenses
+        """)
+
+        total_amount, total_transactions = cursor.fetchone()
+
+    except sqlite3.Error as e:
+        CTkMessagebox(
+            title="Database Error",
+            message=f"Could not calculate report totals:\n{e}",
+            icon="cancel"
+        )
+        report_window.destroy()
+        return
 
     #Calculate percentage for each category
     category_percentages = []
