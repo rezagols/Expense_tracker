@@ -123,7 +123,7 @@ def update_total():
     )
 def add_expense():
     if (title_entry.get().strip() == "" 
-    or amount_entry.get() == "" 
+    or amount_entry.get().strip() == "" 
     or date_entry.get().strip() == "") :
             CTkMessagebox(
                 title = "Missing information"
@@ -196,12 +196,9 @@ def add_expense():
         )
         return
 
-    expense_tree.insert("" 
-                        , "end" 
-                        ,iid = str(cursor.lastrowid)
-                        , values = (len(expense_tree.get_children()) + 1 
-                        , title , format_amount(amount) , category , date))
-
+    apply_filters()
+    update_total()
+    
     CTkMessagebox(
         title = "Success" ,
         message = "Expense added successfully!" ,
@@ -212,7 +209,6 @@ def add_expense():
     amount_entry.delete(0, "end")
     date_entry.delete(0 , "end")
     category_combobox.set("Select category")
-    update_total()
 
 def show_expenses():
     try:
@@ -422,24 +418,7 @@ def update_expense():
             return
 
         update_total()
-
-        if expense_tree.exists(str(editing_expense_id)):
-            current_values = expense_tree.item(
-            str(editing_expense_id),
-            "values"
-        )
-            expense_tree.item(
-                str(editing_expense_id),
-                values=(
-                    current_values[0],
-                    title,
-                    format_amount(amount),
-                    category,
-                    date
-                )
-            )
-        else:
-            apply_filters()
+        apply_filters()
         
         CTkMessagebox(
             title = "Success" 
