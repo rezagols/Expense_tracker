@@ -188,4 +188,3 @@ cython_debug/
 # PyInstaller
 build/
 dist/
-*.spec
