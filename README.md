@@ -13,15 +13,26 @@ No Python installation required.
 ## Features
 
 - Add, edit, and delete expenses
-- Search expenses by title or amount
+- Search expenses by title, category, date, and amount
 - Filter expenses by category
-- Sort expenses by different criteria
-- Track total expenses, transaction count, and average expense
-- Generate expense reports
-- Visualize spending data using pie and bar charts
+- Sort expenses by date and amount
+- View total expenses, transaction count, and average expense
+- Generate detailed expense reports
+- Visualize spending data with pie and bar charts
 - Export expense reports to CSV
 - Store expense data locally using SQLite
-- Dark-themed graphical user interface
+- Persistent data storage between application sessions
+- Modern dark-themed graphical user interface
+
+## Data Storage
+
+Expense Tracker uses SQLite to store expense records locally.
+
+The database file is automatically created in the following location:
+
+`%APPDATA%\ExpenseTracker\expense.db`
+
+Your expense data remains saved between application sessions. No external database server or internet connection is required.
 
 ## Screenshots
 
@@ -33,39 +44,65 @@ No Python installation required.
 
 ![Expense Reports](screenshots/reports.png)
 
-## Technologies
+## Technologies Used
 
-- Python
-- CustomTkinter
-- SQLite
-- Matplotlib
-- Tkinter / ttk
+- **Python 3.14** – Core programming language
+- **CustomTkinter** – Modern graphical user interface
+- **SQLite** – Local database management
+- **Matplotlib** – Data visualization and charts
+- **CTkMessagebox** – User notifications and dialog boxes
+- **PyInstaller** – Packaging the application into a standalone executable
 
-## Installation
+## Project Structure
 
-1. Clone this repository:
-
-```bash
-git clone https://github.com/rezagols/Expense_tracker.git
+```text
+Expense_tracker/
+│
+├── main.py
+├── requirements.txt
+├── ExpenseTracker.spec
+├── ExpenseTracker.ico
+├── screenshots/
+│   ├── dashboard.png
+│   └── reports.png
+│
+├── README.md
+├── LICENSE
+└── .gitignore
 ```
 
-2. Install the required dependencies:
+## Installation & Usage
 
-```bash
-pip install -r requirements.txt
-```
+### Option 1: Download the Executable
 
-3. Run the application:
+1. Go to the [Latest Release](https://github.com/rezagols/Expense_tracker/releases/latest).
+2. Download `ExpenseTracker.exe`.
+3. Run the application.
 
-```bash
-python main.py
-```
+No Python installation is required.
 
-## Database
+### Option 2: Run from Source
 
-The application uses SQLite to store expense records locally.
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/rezagols/Expense_tracker.git
+   ```
+2. Navigate to the project directory:
+   ```bash
+   cd Expense_tracker
+   ```
+3. Install the required dependencies:
+   ```bash
+   py -m pip install -r requirements.txt
+   ```
+4. Run the application:
+   ```bash
+   py main.py
+   ```
 
-The database is created and managed by the application.
+## License
+
+This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
 
 ## Author
 
