@@ -2,11 +2,9 @@
 
 A desktop application for managing and tracking personal expenses, developed with Python.
 
-
-
 ## Download
 
-**Latest Release:** [Expense Tracker v1.0.0](https://github.com/rezagols/Expense_tracker/releases/tag/v1.0.0)
+Latest Release: [Expense Tracker v1.0.1](https://github.com/rezagols/Expense_tracker/releases/tag/v1.0.1)
 
 Download `ExpenseTracker.exe` from the Assets section of the release page and run it on Windows.
 
